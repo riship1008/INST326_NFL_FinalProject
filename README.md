@@ -17,7 +17,11 @@ Tests:
 python -m pytest test_stats.py -v
 ```
 
-Needs `requests`, `pandas`, `matplotlib`, `seaborn`, and `pytest` installed.
+Install the packages you need first:
+
+```bash
+pip install requests pandas matplotlib seaborn pytest
+```
 
 ## Features
 
