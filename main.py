@@ -9,6 +9,13 @@ from analysis import analyze_team
 ROSTER_FILE = "roster.csv"
 TOTAL_WEEKS = 18
 
+# how many players at each position actually take the field on gameday.
+# matches roughly what a real NFL team plays every week.
+STARTERS_PER_POSITION = {
+    "QB": 1, "RB": 2, "WR": 3, "TE": 1,
+    "DL": 4, "LB": 3, "CB": 2, "S": 2,
+}
+
 
 def choose_franchise(teams):
     """
@@ -52,7 +59,11 @@ def build_roster(franchise):
     else:
         print("Could not fetch live roster - using saved roster file.")
 
-    return load_roster(ROSTER_FILE)
+    players = load_roster(ROSTER_FILE)
+    # ESPN returns rosters alphabetically, so the same "first N per position"
+    # would sit real stars every season. Shuffle so the depth chart varies.
+    random.shuffle(players)
+    return players
 
 
 def simulate_game(team, teams, week):
@@ -67,26 +78,36 @@ def simulate_game(team, teams, week):
     """
     opponent_name, opponent_record = pick_opponent(teams, exclude_team=team.name)
 
-    # snapshot each player's TD total before this week so we can subtract
-    # it out afterward and count only the TDs from this game
-    tds_before = {id(p): p.stats.get("touchdowns", 0) for p in team.roster}
-
+    # figure out who actually plays this week - only the top N per position
+    by_position = {}
     for player in team.roster:
+        by_position.setdefault(player.position, []).append(player)
+
+    starters = []
+    for position, count in STARTERS_PER_POSITION.items():
+        starters.extend(by_position.get(position, [])[:count])
+
+    # snapshot each starter's TD total before the game so we can count
+    # only the touchdowns scored this week, not the running season total
+    tds_before = {id(p): p.stats.get("touchdowns", 0) for p in starters}
+
+    for player in starters:
         player.simulate_game()
 
-    # scale down to a realistic NFL score by capping how many TDs from this
-    # week actually count, since a 45+ player roster produces a lot of TDs
-    weekly_tds = sorted(
-        (p.stats.get("touchdowns", 0) - tds_before[id(p)] for p in team.roster),
-        reverse=True,
+    weekly_tds = sum(
+        p.stats.get("touchdowns", 0) - tds_before[id(p)] for p in starters
     )
-    scoring_tds = min(sum(weekly_tds[:3]), 6)
-    team_score = scoring_tds * 7 + random.randint(0, 10)
+    team_score = weekly_tds * 7 + random.randint(0, 10)
     opponent_score = random.randint(10, 35)
 
     team.record_result(week, opponent_name, team_score, opponent_score)
 
-    result = "WON" if team_score > opponent_score else "LOST"
+    if team_score > opponent_score:
+        result = "WON"
+    elif team_score < opponent_score:
+        result = "LOST"
+    else:
+        result = "TIED"
     print(f"\nWeek {week}: {team.name} vs {opponent_name} (2025 record: {opponent_record})")
     print(f"Final Score: {team_score} - {opponent_score}  ->  You {result}!")
     print(f"Season Record: {team.get_record()}")
@@ -117,8 +138,8 @@ def show_leaderboards(team):
             print(f"\nAll Touchdown Scorers ({len(td_totals)} players):")
             for name, tds in sorted(td_totals.items(), key=lambda item: item[1], reverse=True):
                 print(f"  {name}: {tds} TDs")
-        leader = max(scorers, key=lambda p: p.stats["touchdowns"])
-        print(f"\nTouchdown Leader: {leader.name} ({leader.stats['touchdowns']} TDs)")
+            leader = max(scorers, key=lambda p: p.stats["touchdowns"])
+            print(f"\nTouchdown Leader: {leader.name} ({leader.stats['touchdowns']} TDs)")
 
     defenders = sorted(
         [p for p in team.roster if "tackles" in p.stats],
@@ -187,7 +208,12 @@ def show_record(team, week):
         print("\n=== SEASON RECAP (Week 18 complete) ===")
         for game in team.game_log:
             game_week, opponent, team_score, opp_score = game
-            outcome = "W" if team_score > opp_score else "L"
+            if team_score > opp_score:
+                outcome = "W"
+            elif team_score < opp_score:
+                outcome = "L"
+            else:
+                outcome = "T"
             print(f"  Week {game_week}: {outcome} vs {opponent} ({team_score}-{opp_score})")
 
 
@@ -197,7 +223,7 @@ def show_menu():
     print("3. Filter Leaderboard by Position")
     print("4. View Player Stats")
     print("5. View Record / Season Recap")
-    print("6. Statistical Analysis (pandas)")
+    print("6. Statistical Analysis")
     print("7. Save Season")
     print("8. EXIT")
     print("---")
@@ -229,7 +255,7 @@ def main():
 
     while True:
         show_menu()
-        choice = input("Choose an option between 1-8: ")
+        choice = input("Choose an option between 1-8: ").strip()
 
         if choice == "1":
             if week > TOTAL_WEEKS:

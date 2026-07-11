@@ -44,7 +44,7 @@ pip install requests pandas matplotlib seaborn pytest
 | `api.py` | ESPN NFL API integration (standings and rosters) |
 | `database.py` | SQLite save/load for the season |
 | `analysis.py` | pandas describe/groupby + seaborn chart |
-| `test_stats.py` | pytest test suite (13 tests) |
+| `test_stats.py` | pytest test suite |
 
 ## Data Source
 

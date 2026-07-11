@@ -47,8 +47,9 @@ class Team:
         self.game_log.append((week, opponent, team_score, opponent_score))
         if team_score > opponent_score:
             self.wins += 1
-        else:
+        elif team_score < opponent_score:
             self.losses += 1
+        # tie: neither wins nor losses gets incremented
 
     def get_record(self):
         """

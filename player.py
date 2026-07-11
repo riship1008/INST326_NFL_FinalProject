@@ -59,14 +59,14 @@ class OffensivePlayer(Player):
         if self.position == "QB":
             self.stats["passing_yards"] += random.randint(150, 400)
             self.stats["rushing_yards"] += random.randint(0, 40)
-            self.stats["touchdowns"] += random.randint(0, 4)
+            self.stats["touchdowns"] += random.randint(0, 2)
         elif self.position == "RB":
             self.stats["rushing_yards"] += random.randint(20, 150)
             self.stats["receiving_yards"] += random.randint(0, 60)
-            self.stats["touchdowns"] += random.randint(0, 3)
+            self.stats["touchdowns"] += random.randint(0, 1)
         else:  # WR / TE
             self.stats["receiving_yards"] += random.randint(10, 130)
-            self.stats["touchdowns"] += random.randint(0, 2)
+            self.stats["touchdowns"] += random.randint(0, 1)
 
     def get_stat_summary(self):
         """
@@ -97,8 +97,9 @@ class DefensivePlayer(Player):
 
     def simulate_game(self):
         """Add randomized defensive production for the game."""
-        self.stats["tackles"] += random.randint(1, 12)
-        self.stats["interceptions"] += random.randint(0, 2)
+        self.stats["tackles"] += random.randint(0, 8)
+        if random.random() < 0.15:
+            self.stats["interceptions"] += 1
 
     def get_stat_summary(self):
         """
