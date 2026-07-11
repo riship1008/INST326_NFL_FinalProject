@@ -1,0 +1,217 @@
+import random
+
+from roster import load_roster, save_roster_csv, classify_position
+from team import Team
+from api import fetch_opponents, fetch_roster, pick_opponent
+from database import save_game, load_game
+from analysis import analyze_team
+
+ROSTER_FILE = "roster.csv"
+TOTAL_WEEKS = 18
+
+
+def choose_franchise(teams):
+    """Show the real NFL teams and let the user pick one as their franchise."""
+    print("\n--- Choose Your Franchise ---")
+    for index, (name, record) in enumerate(teams, start=1):
+        print(f"{index}. {name} (2025 record: {record})")
+
+    while True:
+        try:
+            choice = int(input("Pick your team by number: "))
+            if 1 <= choice <= len(teams):
+                return teams[choice - 1][0]
+            print("That number isn't on the list, try again.")
+        except ValueError:
+            print("Please enter a valid number.")
+
+
+def build_roster(franchise):
+    """
+    Try to fetch the real roster from ESPN, save it to CSV, then load it
+    back through the CSV pipeline (regex validation + player subclass creation).
+    Falls back to the existing roster.csv if the API call fails.
+    """
+    api_roster = fetch_roster(franchise)
+    if api_roster:
+        save_roster_csv(api_roster, ROSTER_FILE)
+    else:
+        print("Could not fetch live roster - using saved roster file.")
+
+    return load_roster(ROSTER_FILE)
+
+
+def simulate_game(team, teams, week):
+    """
+    Simulate one week: every player produces stats, an opponent is drawn from
+    the API pool, and the result is recorded.
+    """
+    opponent_name, opponent_record = pick_opponent(teams, exclude_team=team.name)
+
+    for player in team.roster:
+        player.simulate_game()
+
+    offense_tds = sum(p.stats.get("touchdowns", 0) for p in team.roster)
+    team_score = offense_tds * 7 + random.randint(0, 6)
+    opponent_score = random.randint(0, 35)
+
+    team.record_result(week, opponent_name, team_score, opponent_score)
+
+    result = "WON" if team_score > opponent_score else "LOST"
+    print(f"\nWeek {week}: {team.name} vs {opponent_name} (2025 record: {opponent_record})")
+    print(f"Final Score: {team_score} - {opponent_score}  ->  You {result}!")
+    print(f"Season Record: {team.get_record()}")
+
+
+def show_leaderboards(team):
+    """Module 6: print leaderboards sorted with lambda key functions."""
+    print("\n--- Leaderboards ---")
+
+    rushers = sorted(
+        team.roster,
+        key=lambda p: p.stats.get("rushing_yards", 0),
+        reverse=True,
+    )
+    print("Top Rushers:")
+    for player in rushers[:5]:
+        print(f"  {player.name}: {player.stats.get('rushing_yards', 0)} rushing yards")
+
+    scorers = [p for p in team.roster if "touchdowns" in p.stats]
+    if scorers:
+        # Module 6: dict comprehension mapping each scoring player to their TDs
+        td_totals = {p.name: p.stats["touchdowns"] for p in scorers if p.stats["touchdowns"] > 0}
+        if td_totals:
+            print(f"\nAll Touchdown Scorers ({len(td_totals)} players):")
+            for name, tds in sorted(td_totals.items(), key=lambda item: item[1], reverse=True):
+                print(f"  {name}: {tds} TDs")
+        leader = max(scorers, key=lambda p: p.stats["touchdowns"])
+        print(f"\nTouchdown Leader: {leader.name} ({leader.stats['touchdowns']} TDs)")
+
+    defenders = sorted(
+        [p for p in team.roster if "tackles" in p.stats],
+        key=lambda p: p.stats["tackles"],
+        reverse=True,
+    )
+    if defenders:
+        print("\nTop Tacklers:")
+        for player in defenders[:5]:
+            print(f"  {player.name}: {player.stats['tackles']} tackles")
+
+
+def show_position_leaderboard(team):
+    """Module 6: leaderboard filtered by a specific position using a list comprehension."""
+    available = sorted(team.get_positions())
+    print("\n--- Filter Leaderboard by Position ---")
+    print(f"Positions on roster: {', '.join(available)}")
+    choice = input("Enter a position (e.g. QB, RB, WR, LB): ").strip().upper()
+
+    # Module 6: list comprehension filters the roster to just the chosen position
+    filtered = [p for p in team.roster if p.position == choice]
+    if not filtered:
+        print(f"No players found at position {choice}.")
+        return
+
+    # sort by the stat that makes sense for that position group
+    if choice in {"QB", "RB", "WR", "TE"}:
+        filtered.sort(key=lambda p: p.stats.get("touchdowns", 0), reverse=True)
+        print(f"\n{choice} Rankings by Touchdowns:")
+        for p in filtered:
+            print(f"  #{p.jersey} {p.name}: {p.stats.get('touchdowns', 0)} TDs")
+    else:
+        filtered.sort(key=lambda p: p.stats.get("tackles", 0), reverse=True)
+        print(f"\n{choice} Rankings by Tackles:")
+        for p in filtered:
+            print(f"  #{p.jersey} {p.name}: {p.stats.get('tackles', 0)} tackles")
+
+
+def show_player_stats(team):
+    """Print each player's stat summary, grouped by offense/defense."""
+    print("\n--- Player Stats ---")
+    for player in team.roster:
+        group = classify_position(player.position)
+        print(f"[{group}] {player.get_stat_summary()}")
+
+
+def show_record(team, week):
+    """Print the current record, or a full recap once the season ends."""
+    print(f"\n{team.name} Record: {team.get_record()} (through week {week - 1})")
+    if week > TOTAL_WEEKS:
+        print("\n=== SEASON RECAP (Week 18 complete) ===")
+        for game in team.game_log:
+            game_week, opponent, team_score, opp_score = game
+            outcome = "W" if team_score > opp_score else "L"
+            print(f"  Week {game_week}: {outcome} vs {opponent} ({team_score}-{opp_score})")
+
+
+def show_menu():
+    """Print the main menu options."""
+    print("\n1. Simulate Next Game")
+    print("2. View Leaderboards")
+    print("3. Filter Leaderboard by Position")
+    print("4. View Player Stats")
+    print("5. View Record / Season Recap")
+    print("6. Statistical Analysis (pandas)")
+    print("7. Save Season")
+    print("8. EXIT")
+    print("---")
+
+
+def main():
+    """Set up the season (new or loaded) and run the menu loop."""
+    print("=== NFL Season & Stats Tracker ===")
+
+    teams = fetch_opponents()
+
+    saved = load_game()
+    if saved is not None:
+        resume = input("A saved season was found. Load it? (y/n): ").strip().lower()
+    else:
+        resume = "n"
+
+    if resume == "y" and saved is not None:
+        team, week = saved
+        print(f"Loaded {team.name} at week {week}.")
+    else:
+        franchise = choose_franchise(teams)
+        players = build_roster(franchise)
+        team = Team(franchise)
+        for player in players:
+            team.add_player(player)
+        week = 1
+        print(f"\nYou are now managing the {team.name}!")
+        print(f"Roster loaded: {len(team.roster)} players")
+
+    while True:
+        show_menu()
+        choice = input("Choose an option between 1-8: ")
+
+        if choice == "1":
+            if week > TOTAL_WEEKS:
+                print("The 18-week season is over. Check your recap in option 5.")
+            else:
+                simulate_game(team, teams, week)
+                week += 1
+                # auto-save after every game so progress is never lost
+                save_game(team, week)
+        elif choice == "2":
+            show_leaderboards(team)
+        elif choice == "3":
+            show_position_leaderboard(team)
+        elif choice == "4":
+            show_player_stats(team)
+        elif choice == "5":
+            show_record(team, week)
+        elif choice == "6":
+            analyze_team(team)
+        elif choice == "7":
+            save_game(team, week)
+        elif choice == "8":
+            save_game(team, week)
+            print("Season saved. Goodbye!")
+            break
+        else:
+            print("Invalid option chosen, please try again.")
+
+
+if __name__ == "__main__":
+    main()

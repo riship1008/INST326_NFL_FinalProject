@@ -1,0 +1,6 @@
+.env
+season.sqlite
+team_analysis.png
+__pycache__/
+*.pyc
+.venv/
