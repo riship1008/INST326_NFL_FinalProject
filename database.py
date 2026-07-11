@@ -7,7 +7,13 @@ DB_FILE = "season.sqlite"
 
 
 def setup_database(cursor):
-    """Create the season and player_stats tables if they don't exist."""
+    """
+    Create the season and player_stats tables if they don't exist.
+
+    Args:
+        cursor (sqlite3.Cursor): open cursor for the season database
+    """
+    # create season table to hold the single active save slot
     cursor.execute(
         """
         CREATE TABLE IF NOT EXISTS season (
@@ -19,6 +25,7 @@ def setup_database(cursor):
         )
         """
     )
+    # create player_stats table to hold each player's saved totals
     cursor.execute(
         """
         CREATE TABLE IF NOT EXISTS player_stats (
@@ -39,8 +46,12 @@ def setup_database(cursor):
 
 def save_game(team, current_week):
     """
-    Module 11: write the current season and every player's stats to SQLite.
+    Write the current season and every player's stats to SQLite.
     Uses a single save slot, so old rows are cleared before writing.
+
+    Args:
+        team (Team): the team whose roster and record should be saved
+        current_week (int): the week number to resume from on load
     """
     connection = sqlite3.connect(DB_FILE)
     cursor = connection.cursor()
@@ -83,8 +94,10 @@ def save_game(team, current_week):
 
 def load_game():
     """
-    Module 11: rebuild the Team and its players from SQLite.
-    Returns (team, current_week) or None if there is no saved season.
+    Rebuild the Team and its players from SQLite.
+
+    Returns:
+        tuple: (Team, current_week) if a save exists, otherwise None
     """
     connection = sqlite3.connect(DB_FILE)
     cursor = connection.cursor()

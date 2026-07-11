@@ -11,7 +11,15 @@ TOTAL_WEEKS = 18
 
 
 def choose_franchise(teams):
-    """Show the real NFL teams and let the user pick one as their franchise."""
+    """
+    Show the real NFL teams and let the user pick one as their franchise.
+
+    Args:
+        teams (list): (team_name, record) tuples for all 32 teams
+
+    Returns:
+        str: the franchise name the user picked
+    """
     print("\n--- Choose Your Franchise ---")
     for index, (name, record) in enumerate(teams, start=1):
         print(f"{index}. {name} (2025 record: {record})")
@@ -31,6 +39,12 @@ def build_roster(franchise):
     Try to fetch the real roster from ESPN, save it to CSV, then load it
     back through the CSV pipeline (regex validation + player subclass creation).
     Falls back to the existing roster.csv if the API call fails.
+
+    Args:
+        franchise (str): the franchise name to fetch a roster for
+
+    Returns:
+        list: OffensivePlayer/DefensivePlayer objects for the roster
     """
     api_roster = fetch_roster(franchise)
     if api_roster:
@@ -45,15 +59,30 @@ def simulate_game(team, teams, week):
     """
     Simulate one week: every player produces stats, an opponent is drawn from
     the API pool, and the result is recorded.
+
+    Args:
+        team (Team): the user's team
+        teams (list): (team_name, record) tuples used as the opponent pool
+        week (int): the current week number being simulated
     """
     opponent_name, opponent_record = pick_opponent(teams, exclude_team=team.name)
+
+    # snapshot each player's TD total before this week so we can subtract
+    # it out afterward and count only the TDs from this game
+    tds_before = {id(p): p.stats.get("touchdowns", 0) for p in team.roster}
 
     for player in team.roster:
         player.simulate_game()
 
-    offense_tds = sum(p.stats.get("touchdowns", 0) for p in team.roster)
-    team_score = offense_tds * 7 + random.randint(0, 6)
-    opponent_score = random.randint(0, 35)
+    # scale down to a realistic NFL score by capping how many TDs from this
+    # week actually count, since a 45+ player roster produces a lot of TDs
+    weekly_tds = sorted(
+        (p.stats.get("touchdowns", 0) - tds_before[id(p)] for p in team.roster),
+        reverse=True,
+    )
+    scoring_tds = min(sum(weekly_tds[:3]), 6)
+    team_score = scoring_tds * 7 + random.randint(0, 10)
+    opponent_score = random.randint(10, 35)
 
     team.record_result(week, opponent_name, team_score, opponent_score)
 
@@ -64,7 +93,12 @@ def simulate_game(team, teams, week):
 
 
 def show_leaderboards(team):
-    """Module 6: print leaderboards sorted with lambda key functions."""
+    """
+    Print rushing, touchdown, and tackle leaderboards for the team.
+
+    Args:
+        team (Team): the team whose roster stats should be ranked
+    """
     print("\n--- Leaderboards ---")
 
     rushers = sorted(
@@ -78,7 +112,6 @@ def show_leaderboards(team):
 
     scorers = [p for p in team.roster if "touchdowns" in p.stats]
     if scorers:
-        # Module 6: dict comprehension mapping each scoring player to their TDs
         td_totals = {p.name: p.stats["touchdowns"] for p in scorers if p.stats["touchdowns"] > 0}
         if td_totals:
             print(f"\nAll Touchdown Scorers ({len(td_totals)} players):")
@@ -99,13 +132,17 @@ def show_leaderboards(team):
 
 
 def show_position_leaderboard(team):
-    """Module 6: leaderboard filtered by a specific position using a list comprehension."""
+    """
+    Show a leaderboard filtered down to a single position.
+
+    Args:
+        team (Team): the team whose roster should be filtered
+    """
     available = sorted(team.get_positions())
     print("\n--- Filter Leaderboard by Position ---")
     print(f"Positions on roster: {', '.join(available)}")
     choice = input("Enter a position (e.g. QB, RB, WR, LB): ").strip().upper()
 
-    # Module 6: list comprehension filters the roster to just the chosen position
     filtered = [p for p in team.roster if p.position == choice]
     if not filtered:
         print(f"No players found at position {choice}.")
@@ -125,7 +162,12 @@ def show_position_leaderboard(team):
 
 
 def show_player_stats(team):
-    """Print each player's stat summary, grouped by offense/defense."""
+    """
+    Print each player's stat summary, grouped by offense/defense.
+
+    Args:
+        team (Team): the team whose players should be listed
+    """
     print("\n--- Player Stats ---")
     for player in team.roster:
         group = classify_position(player.position)
@@ -133,7 +175,13 @@ def show_player_stats(team):
 
 
 def show_record(team, week):
-    """Print the current record, or a full recap once the season ends."""
+    """
+    Print the current record, or a full recap once the season ends.
+
+    Args:
+        team (Team): the team whose record should be shown
+        week (int): the upcoming week number
+    """
     print(f"\n{team.name} Record: {team.get_record()} (through week {week - 1})")
     if week > TOTAL_WEEKS:
         print("\n=== SEASON RECAP (Week 18 complete) ===")
@@ -144,7 +192,6 @@ def show_record(team, week):
 
 
 def show_menu():
-    """Print the main menu options."""
     print("\n1. Simulate Next Game")
     print("2. View Leaderboards")
     print("3. Filter Leaderboard by Position")
@@ -157,7 +204,6 @@ def show_menu():
 
 
 def main():
-    """Set up the season (new or loaded) and run the menu loop."""
     print("=== NFL Season & Stats Tracker ===")
 
     teams = fetch_opponents()

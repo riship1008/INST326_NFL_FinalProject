@@ -12,11 +12,17 @@ class Player(ABC):
     """
 
     def __init__(self, name, position, jersey):
-        """Store the shared player details and start with empty stats."""
+        """
+        Store the shared player details and start with empty stats.
+
+        Args:
+            name (str): the player's full name
+            position (str): the player's position abbreviation (e.g. QB, LB)
+            jersey (int): the player's jersey number
+        """
         self.name = name
         self.position = position
         self.jersey = jersey
-        # Module 5: a dictionary holds each player's running stats
         self.stats = {}
 
     @abstractmethod
@@ -26,7 +32,12 @@ class Player(ABC):
 
     @abstractmethod
     def get_stat_summary(self):
-        """Return a readable one-line summary of this player's stats."""
+        """
+        Build a readable one-line summary of this player's stats.
+
+        Returns:
+            str: formatted stat line including jersey, name, and stats
+        """
         pass
 
 
@@ -58,7 +69,12 @@ class OffensivePlayer(Player):
             self.stats["touchdowns"] += random.randint(0, 2)
 
     def get_stat_summary(self):
-        """Print the offensive stat line for this player."""
+        """
+        Build the offensive stat line for this player.
+
+        Returns:
+            str: jersey, name, position, and passing/rushing/receiving/TD totals
+        """
         return (
             f"#{self.jersey} {self.name} ({self.position}) - "
             f"Pass: {self.stats['passing_yards']} | "
@@ -85,7 +101,12 @@ class DefensivePlayer(Player):
         self.stats["interceptions"] += random.randint(0, 2)
 
     def get_stat_summary(self):
-        """Print the defensive stat line for this player."""
+        """
+        Build the defensive stat line for this player.
+
+        Returns:
+            str: jersey, name, position, and tackle/interception totals
+        """
         return (
             f"#{self.jersey} {self.name} ({self.position}) - "
             f"Tackles: {self.stats['tackles']} | "

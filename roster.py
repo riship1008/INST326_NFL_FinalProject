@@ -2,7 +2,6 @@ import csv
 import re
 from player import OffensivePlayer, DefensivePlayer
 
-# Module 5: frozensets group the positions, and are used as dict keys below
 OFFENSE = frozenset({"QB", "RB", "WR", "TE"})
 DEFENSE = frozenset({"DL", "LB", "CB", "S"})
 
@@ -13,7 +12,15 @@ POSITION_GROUPS = {
 
 
 def classify_position(position):
-    """Return 'Offense' or 'Defense' for a position using the frozenset groups."""
+    """
+    Look up whether a position belongs to offense or defense.
+
+    Args:
+        position (str): position abbreviation (e.g. "QB", "LB")
+
+    Returns:
+        str: "Offense", "Defense", or "Unknown"
+    """
     for group, label in POSITION_GROUPS.items():
         if position in group:
             return label
@@ -21,19 +28,39 @@ def classify_position(position):
 
 
 def is_valid_name(name):
-    """Module 8: a name must be at least two words of letters/hyphens/apostrophes."""
+    """
+    Check that a name is at least two words of letters/hyphens/apostrophes.
+
+    Args:
+        name (str): the name to validate
+
+    Returns:
+        Match object if valid, None otherwise
+    """
     return re.match(r"^[A-Za-z.'\-]+( [A-Za-z.'\-]+)+$", name)
 
 
 def is_valid_jersey(jersey):
-    """Module 8: a jersey number must be 1 or 2 digits (0-99)."""
+    """
+    Check that a jersey number is 1 or 2 digits (0-99).
+
+    Args:
+        jersey (str): the jersey number to validate
+
+    Returns:
+        Match object if valid, None otherwise
+    """
     return re.match(r"^\d{1,2}$", jersey)
 
 
 def save_roster_csv(player_data, file_path):
     """
-    Module 2: write player data (from the ESPN API) to a CSV file so it can
-    be loaded back on future runs.
+    Write player data (from the ESPN API) to a CSV file so it can be
+    loaded back on future runs.
+
+    Args:
+        player_data (list): list of dicts with name/position/jersey keys
+        file_path (str): path to write the CSV to
     """
     with open(file_path, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=["name", "position", "jersey"])
@@ -46,10 +73,15 @@ def load_roster(file_path):
     """
     Read the roster CSV, validate each row with regex, and build the
     matching Player subclass objects. Invalid rows are skipped with a message.
+
+    Args:
+        file_path (str): path to the roster CSV file
+
+    Returns:
+        list: OffensivePlayer/DefensivePlayer objects built from valid rows
     """
     players = []
 
-    # Module 1: try/except handles missing or unreadable roster files
     try:
         with open(file_path, newline="", encoding="utf-8") as f:
             reader = csv.DictReader(f)
@@ -65,7 +97,6 @@ def load_roster(file_path):
                     print(f"Skipping {name} - invalid jersey number: {jersey}")
                     continue
 
-                # Module 7: build the correct subclass based on the position group
                 if position in OFFENSE:
                     players.append(OffensivePlayer(name, position, int(jersey)))
                 elif position in DEFENSE:

@@ -1,4 +1,3 @@
-import pytest
 import os
 
 from player import OffensivePlayer, DefensivePlayer
@@ -102,6 +101,30 @@ def test_roster_csv_round_trip():
 
 
 def test_load_roster_handles_missing_file():
-    """Module 1: loading a nonexistent file should return an empty list, not crash."""
+    """Loading a nonexistent file should return an empty list, not crash."""
     players = load_roster("this_file_does_not_exist.csv")
     assert players == []
+
+
+def test_simulated_game_score_is_realistic():
+    """
+    A single simulated game should produce a reasonable football score, not a
+    number that keeps growing every week because season totals leaked in.
+    """
+    from unittest.mock import patch
+    from main import simulate_game
+
+    team = Team("Test Team")
+    for i in range(20):
+        team.add_player(OffensivePlayer(f"Off {i} X", "QB", i + 1))
+    for i in range(20):
+        team.add_player(DefensivePlayer(f"Def {i} Y", "LB", i + 30))
+
+    fake_opponents = [("Fake Rivals", "0-0"), ("Fake Team", "0-0")]
+
+    # play three weeks in a row and confirm scores stay in a sane range
+    for week in range(1, 4):
+        with patch("main.pick_opponent", return_value=("Fake Rivals", "0-0")):
+            simulate_game(team, fake_opponents, week)
+        our_score = team.game_log[-1][2]
+        assert our_score <= 100, f"Week {week} score was {our_score}, too high"

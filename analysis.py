@@ -9,7 +9,15 @@ CHART_FILE = "team_analysis.png"
 
 
 def build_dataframe(team):
-    """Module 10: load every player's stats into a pandas DataFrame."""
+    """
+    Load every player's stats into a pandas DataFrame.
+
+    Args:
+        team (Team): the team whose roster stats should be loaded
+
+    Returns:
+        DataFrame: one row per player with name, position, and stat columns
+    """
     rows = []
     for player in team.roster:
         row = {"name": player.name, "position": player.position}
@@ -22,8 +30,11 @@ def build_dataframe(team):
 
 def analyze_team(team):
     """
-    Module 10: print summary statistics, aggregate by position, and save a
-    bar chart of total touchdowns by player.
+    Print summary statistics, aggregate by position, and save a bar chart
+    of total touchdowns by player.
+
+    Args:
+        team (Team): the team to analyze
     """
     df = build_dataframe(team)
 

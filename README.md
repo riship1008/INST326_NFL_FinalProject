@@ -1,9 +1,9 @@
 # NFL Season & Stats Tracker
 
-INST 326 Final Project — a menu-driven Python program that simulates managing an
-NFL franchise through a full 18-week regular season. Pulls real 2025 rosters and
-team records from the ESPN API, tracks individual player stats week by week,
-and persists progress to a local SQLite database.
+INST 326 final project — a menu-driven program that simulates managing an NFL
+team through an 18-week season. Pulls real rosters and team records from
+ESPN's API, tracks individual player stats week by week, and saves progress
+to a local SQLite database.
 
 ## How to Run
 
@@ -11,28 +11,23 @@ and persists progress to a local SQLite database.
 python main.py
 ```
 
-To run the test suite:
+Tests:
 
 ```bash
 python -m pytest test_stats.py -v
 ```
 
-## Requirements
-
-- Python 3.10+
-- `requests`, `pandas`, `matplotlib`, `seaborn`, `pytest`
+Needs `requests`, `pandas`, `matplotlib`, `seaborn`, and `pytest` installed.
 
 ## Features
 
-- Pick any of the 32 real NFL franchises (records fetched live from ESPN)
-- Loads the chosen team's real 45+ player roster from ESPN
+- Pick any of the 32 real NFL franchises (records pulled live from ESPN)
+- Loads the chosen team's real roster from ESPN
 - Simulate weekly games — every player produces individual stats
-- View season leaderboards (top rushers, TD leader, top tacklers)
-- Filter leaderboards by position (QB, RB, LB, etc.)
-- View every player's stat line
-- View record + full week-by-week season recap after week 18
-- pandas + seaborn statistical analysis with saved chart
-- SQLite auto-save after every game — pick up where you left off
+- Leaderboards (top rushers, TD leader, top tacklers), filterable by position
+- Player stat lines, season record, and a full recap after week 18
+- pandas + seaborn stats breakdown with a saved chart
+- Auto-saves after every game — pick up where you left off
 
 ## File Overview
 
@@ -47,17 +42,8 @@ python -m pytest test_stats.py -v
 | `analysis.py` | pandas describe/groupby + seaborn chart |
 | `test_stats.py` | pytest test suite (13 tests) |
 
-## Module Coverage
+## Data Source
 
-- **Module 1** — Functions, while loop menu, try/except for input and file errors
-- **Module 2** — CSV file read (`load_roster`) and write (`save_roster_csv`)
-- **Module 3** — pytest test file with 13 tests
-- **Module 4** — `Player` and `Team` classes
-- **Module 5** — dicts (stats), sets (unique positions), tuples (game log), frozensets (position groups as dict keys)
-- **Module 6** — `sorted()` + lambda, `max()` + lambda, list/set/dict comprehensions, generator expressions
-- **Module 7** — Abstract base class + inheritance + `super()`
-- **Module 8** — Regex validation of names and jersey numbers
-- **Module 9** — Git repo with `.gitignore` and commit history
-- **Module 10** — pandas DataFrame, `.describe()`, `.groupby()`, seaborn barplot
-- **Module 11** — SQLite CRUD with two tables (`season`, `player_stats`)
-- **Module 12** — ESPN REST API via `requests.get()` with JSON parsing and error handling
+Live NFL data (standings, rosters) comes from ESPN's free public API. See
+[pseudo-r/Public-ESPN-API](https://github.com/pseudo-r/Public-ESPN-API)
+for endpoint documentation.

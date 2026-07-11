@@ -1,6 +1,8 @@
 .env
+.DS_Store
 season.sqlite
 team_analysis.png
+roster.csv
 __pycache__/
 *.pyc
 .venv/
